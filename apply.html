@@ -9,10 +9,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-
-<link rel="stylesheet"
-href="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/dist/css/intlTelInput.min.css">
-
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/dist/css/intlTelInput.min.css">
 <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@29.5.8/dist/js/intlTelInput.min.js"></script>
 
 <style>
@@ -126,7 +123,6 @@ body{padding:12px 8px}
 </section>
 
 <div id="applicationForm">
-
 <section class="section">
 <h2>1. Destination and Visa Type</h2>
 
@@ -158,6 +154,7 @@ body{padding:12px 8px}
 <section class="section">
 <h2>2. Applicants</h2>
 <p class="muted">Submit up to 10 applicants in one family or group application. Each applicant can have a different nationality. Each applicant must provide a WhatsApp number. Family members may share one number.</p>
+<p class="muted">All application confirmation emails are sent to the email address of the signed-in account.</p>
 <div id="applicants"></div>
 <button type="button" class="secondary" id="addApplicant">+ Add Family Member</button>
 </section>
@@ -170,7 +167,7 @@ body{padding:12px 8px}
   <div class="fee-row"><span>Number of applicants</span><strong id="applicantCount">1</strong></div>
   <div class="fee-row"><span>Total consultancy service fees</span><strong id="serviceTotal">$285.00</strong></div>
 </div>
-<p class="muted">The consultancy service fee is USD 285 per applicant. The official government visa fee is separate, is determined by the relevant government authority, and may change. No payment is collected through this form.</p>
+<p class="muted">The consultancy service fee is USD 285 per applicant. The official government visa fee is separate, is determined by the relevant government authority, and may change. No payment is collected through this form. The fees are not combined.</p>
 </section>
 
 <section class="section">
@@ -221,9 +218,9 @@ I confirm that the information supplied is accurate and that I agree to the appl
 (() => {
 "use strict";
 
-/* V20 BACKEND CONFIGURATION */
-const BACKEND_VERSION = "visa-backend-v20";
-const BACKEND_FUNCTION_NAME = "supabase-functions-visa-backend-v20-index-ts";
+/* V22.4 BACKEND CONFIGURATION */
+const BACKEND_VERSION = "visa-backend-v22.4";
+const BACKEND_FUNCTION_NAME = "supabase-functions-visa-backend-v22-4-index-ts";
 
 const SERVICE_FEE_PER_APPLICANT = 285;
 
@@ -282,7 +279,7 @@ function initializeWhatsAppInput(input) {
   phoneInstances.set(input, instance);
 }
 
-/* MESSAGES */
+/* NOTICES */
 function showMessage(text,type="info"){
   messageEl.textContent=text;
   messageEl.className="notice "+type;
@@ -318,7 +315,6 @@ function firstDefined(obj,keys,fallback=null){
       return obj[key];
     }
   }
-
   return fallback;
 }
 
@@ -327,13 +323,13 @@ function getFeeBounds(visa){
 
   const min=Number(firstDefined(
     visa,
-    ["official_fee_min","visa_fee_min"],
+    ["official_visa_fee_min","official_fee_min","visa_fee_min"],
     NaN
   ));
 
   const max=Number(firstDefined(
     visa,
-    ["official_fee_max","visa_fee_max"],
+    ["official_visa_fee_max","official_fee_max","visa_fee_max"],
     NaN
   ));
 
@@ -346,7 +342,6 @@ function getFeeBounds(visa){
 
 function feeRangeText(visa){
   const bounds=getFeeBounds(visa);
-
   return bounds
     ?money(bounds.min)+" – "+money(bounds.max)
     :"Fee range unavailable";
@@ -372,10 +367,9 @@ function getClient(){
   return window.supabaseClient;
 }
 
-/* AUTHENTICATED V20 REQUEST */
+/* V22.4 AUTHENTICATED BACKEND REQUEST */
 async function backendRequest(payload){
   const client=getClient();
-
   const {data,error}=await client.auth.getSession();
 
   if(error)throw error;
@@ -394,7 +388,7 @@ async function backendRequest(payload){
 
   if(!url.endsWith("/"+BACKEND_FUNCTION_NAME)){
     throw new Error(
-      "Incorrect V20 function URL. Check SUPABASE_FUNCTION_URL in config.js."
+      "Incorrect V22.4 function URL. Check SUPABASE_FUNCTION_URL in config.js."
     );
   }
 
@@ -415,34 +409,27 @@ async function backendRequest(payload){
 
     const result=await response.json().catch(()=>({}));
 
-    if(
-      !response.ok||
-      result.ok===false||
-      result.success===false
-    ){
+    if(!response.ok||result.ok===false||result.success===false){
       throw new Error(
         result.error||
         result.message||
-        "The V20 backend request failed."
+        "The V22.4 backend request failed."
       );
     }
 
     if(result.version&&result.version!==BACKEND_VERSION){
       throw new Error(
-        "Backend version mismatch. Expected visa-backend-v20."
+        "Backend version mismatch. Expected visa-backend-v22.4 but received "+result.version+"."
       );
     }
 
     return result;
 
   }catch(error){
-
     if(error.name==="AbortError"){
       throw new Error("The request timed out. Please try again.");
     }
-
     throw error;
-
   }finally{
     clearTimeout(timeout);
   }
@@ -457,45 +444,37 @@ async function loadUser(){
   }
 
   currentUser=data.user;
+
+  if(!currentUser.email){
+    throw new Error("Your signed-in account does not have an email address. Please update your account before applying.");
+  }
 }
 
-/* LOAD COUNTRIES FROM V20 */
+/* LOAD COUNTRIES */
 async function loadCountries(){
   countryEl.disabled=true;
   applyingFromEl.disabled=true;
 
-  countryEl.innerHTML=
-    '<option value="">Loading countries...</option>';
+  countryEl.innerHTML='<option value="">Loading countries...</option>';
+  applyingFromEl.innerHTML='<option value="">Loading countries...</option>';
 
-  applyingFromEl.innerHTML=
-    '<option value="">Loading countries...</option>';
-
-  const result=await backendRequest({
-    action:"countries"
-  });
-
+  const result=await backendRequest({action:"countries"});
   const countries=result.countries||[];
 
-  countryEl.innerHTML=
-    '<option value="">Select destination country</option>';
-
-  applyingFromEl.innerHTML=
-    '<option value="">Select applying-from country</option>';
+  countryEl.innerHTML='<option value="">Select destination country</option>';
+  applyingFromEl.innerHTML='<option value="">Select applying-from country</option>';
 
   countries.forEach(country=>{
-
     if(!country.id||!country.country_name)return;
 
     const destinationOption=document.createElement("option");
     destinationOption.value=country.id;
     destinationOption.textContent=country.country_name;
-
     countryEl.appendChild(destinationOption);
 
     const applyingOption=document.createElement("option");
     applyingOption.value=country.id;
     applyingOption.textContent=country.country_name;
-
     applyingFromEl.appendChild(applyingOption);
   });
 
@@ -507,13 +486,12 @@ async function loadCountries(){
   }
 }
 
-/* LOAD VISA TYPES FROM V20 */
+/* LOAD VISA TYPES */
 async function loadVisaTypes(countryId){
   const request=++visaRequestNumber;
 
   visaTypeEl.disabled=true;
-  visaTypeEl.innerHTML=
-    '<option value="">Loading visa types...</option>';
+  visaTypeEl.innerHTML='<option value="">Loading visa types...</option>';
 
   selectedVisa=null;
   visaTypes=[];
@@ -530,65 +508,45 @@ async function loadVisaTypes(countryId){
 
   visaTypes=result.visa_types||[];
 
-  visaTypeEl.innerHTML=
-    '<option value="">Select a visa type</option>';
+  visaTypeEl.innerHTML='<option value="">Select a visa type</option>';
 
   visaTypes.forEach(visa=>{
-
     const option=document.createElement("option");
-
     option.value=visa.id;
-
-    option.textContent=
-      (visa.visa_name||"Visa")+" — "+feeRangeText(visa);
-
+    option.textContent=(visa.visa_name||"Visa")+" — "+feeRangeText(visa);
     visaTypeEl.appendChild(option);
   });
 
   visaTypeEl.disabled=false;
 
   if(!visaTypes.length){
-    showMessage(
-      "No visa types are available for this destination.",
-      "info"
-    );
+    showMessage("No visa types are available for this destination.","info");
   }
 }
 
 /* PROCESSING TIME */
 function updateProcessingTime(){
-
   if(!countryEl.value||!selectedVisa){
-
     processingResult.textContent=
       "Select a destination country and visa type to view the available processing time.";
-
     return;
   }
 
   const days=Number(selectedVisa.processing_days);
-
   processingResult.textContent="";
 
   const p=document.createElement("p");
 
   if(Number.isInteger(days)&&days>0){
-
-    p.textContent=
-      "Estimated processing time: "+days+" days.";
-
+    p.textContent="Estimated processing time: "+days+" days.";
   }else{
-
-    p.textContent=
-      "No processing-time estimate has been configured for this visa type. Please contact customer support.";
+    p.textContent="No processing-time estimate has been configured for this visa type. Please contact customer support.";
   }
 
   processingResult.appendChild(p);
 
   const note=document.createElement("p");
-
   note.className="muted";
-
   note.textContent=
     "This is the configured general estimate for the selected visa type. Actual processing time may differ depending on the authority handling the application and the country from which you apply.";
 
@@ -597,38 +555,26 @@ function updateProcessingTime(){
 
 /* FEES */
 function updateFees(){
-
-  const count=
-    applicantsEl.querySelectorAll(".applicant").length||1;
-
+  const count=applicantsEl.querySelectorAll(".applicant").length||1;
   const bounds=getFeeBounds(selectedVisa);
 
-  document.getElementById("applicantCount").textContent=
-    String(count);
-
+  document.getElementById("applicantCount").textContent=String(count);
   document.getElementById("officialFee").textContent=
     bounds?feeRangeText(selectedVisa):"Select a visa type";
-
   document.getElementById("serviceFee").textContent=
     money(SERVICE_FEE_PER_APPLICANT);
-
   document.getElementById("serviceTotal").textContent=
     money(SERVICE_FEE_PER_APPLICANT*count);
 }
 
-/* APPLICANT FORM HELPERS */
+/* FORM FIELD HELPERS */
 function addField(parent,labelText,name,type="text",required=false){
-
   const wrap=document.createElement("div");
-
   const label=document.createElement("label");
 
-  label.appendChild(
-    document.createTextNode(labelText+(required?" *":""))
-  );
+  label.appendChild(document.createTextNode(labelText+(required?" *":"")));
 
   const input=document.createElement("input");
-
   input.name=name;
   input.type=type;
   input.required=required;
@@ -645,27 +591,19 @@ function addField(parent,labelText,name,type="text",required=false){
 }
 
 function addSelect(parent,labelText,name,options,required=false){
-
   const wrap=document.createElement("div");
-
   const label=document.createElement("label");
 
-  label.appendChild(
-    document.createTextNode(labelText+(required?" *":""))
-  );
+  label.appendChild(document.createTextNode(labelText+(required?" *":"")));
 
   const select=document.createElement("select");
-
   select.name=name;
   select.required=required;
 
   options.forEach(item=>{
-
     const option=document.createElement("option");
-
     option.value=item.value;
     option.textContent=item.label;
-
     select.appendChild(option);
   });
 
@@ -678,51 +616,29 @@ function addSelect(parent,labelText,name,options,required=false){
 
 /* ADD APPLICANT */
 function addApplicant(isPrimary=false){
-
-  const count=
-    applicantsEl.querySelectorAll(".applicant").length;
+  const count=applicantsEl.querySelectorAll(".applicant").length;
 
   if(count>=MAX_APPLICANTS){
-
-    showMessage(
-      "You can add a maximum of "+MAX_APPLICANTS+" applicants.",
-      "error"
-    );
-
+    showMessage("You can add a maximum of "+MAX_APPLICANTS+" applicants.","error");
     return;
   }
 
   const card=document.createElement("div");
-
   card.className="applicant";
 
   const heading=document.createElement("h3");
-
-  heading.textContent=
-    isPrimary?"Primary Applicant":"Family Member "+count;
-
+  heading.textContent=isPrimary?"Primary Applicant":"Family Member "+count;
   card.appendChild(heading);
 
   const grid=document.createElement("div");
-
   grid.className="grid";
-
   card.appendChild(grid);
 
   addField(grid,"First name","first_name","text",true);
   addField(grid,"Last name","last_name","text",true);
-  addField(grid,"Email address","email","email",isPrimary);
 
-  const whatsappInput=addField(
-    grid,
-    "WhatsApp number",
-    "phone",
-    "tel",
-    true
-  );
-
+  const whatsappInput=addField(grid,"WhatsApp number","phone","tel",true);
   whatsappInput.autocomplete="tel";
-
   initializeWhatsAppInput(whatsappInput);
 
   addField(grid,"Nationality","nationality");
@@ -751,76 +667,25 @@ function addApplicant(isPrimary=false){
     true
   );
 
-  const refugeeNumber=addField(
-    grid,
-    "Refugee card number",
-    "refugee_card_number"
-  );
+  const refugeeNumber=addField(grid,"Refugee card number","refugee_card_number");
+  const unNumber=addField(grid,"UN manifest number","un_manifest_number");
 
-  const unNumber=addField(
-    grid,
-    "UN manifest number",
-    "un_manifest_number"
-  );
-
-  const passportPhoto=addField(
-    grid,
-    "Passport photo",
-    "passport_photo",
-    "file"
-  );
-
-  const passportPage=addField(
-    grid,
-    "Passport information page",
-    "passport_page",
-    "file"
-  );
-
-  const refugeeCard=addField(
-    grid,
-    "Refugee card document",
-    "refugee_card",
-    "file"
-  );
-
-  const unManifest=addField(
-    grid,
-    "UN manifest document",
-    "un_manifest",
-    "file"
-  );
-
-  addField(
-    grid,
-    "Other supporting document",
-    "supporting_document",
-    "file"
-  );
+  const passportPhoto=addField(grid,"Passport photo","passport_photo","file");
+  const passportPage=addField(grid,"Passport information page","passport_page","file");
+  const refugeeCard=addField(grid,"Refugee card document","refugee_card","file");
+  const unManifest=addField(grid,"UN manifest document","un_manifest","file");
+  addField(grid,"Other supporting document","supporting_document","file");
 
   function updateConditional(){
-
     const has=passport.value==="true";
-
     const refugeeValue=refugee.value==="true";
 
-    passportPhoto.parentElement.style.display=
-      has?"":"none";
-
-    passportPage.parentElement.style.display=
-      has?"":"none";
-
-    refugeeNumber.parentElement.style.display=
-      refugeeValue?"":"none";
-
-    refugeeCard.parentElement.style.display=
-      refugeeValue?"":"none";
-
-    unNumber.parentElement.style.display=
-      refugeeValue?"":"none";
-
-    unManifest.parentElement.style.display=
-      refugeeValue?"":"none";
+    passportPhoto.parentElement.style.display=has?"":"none";
+    passportPage.parentElement.style.display=has?"":"none";
+    refugeeNumber.parentElement.style.display=refugeeValue?"":"none";
+    refugeeCard.parentElement.style.display=refugeeValue?"":"none";
+    unNumber.parentElement.style.display=refugeeValue?"":"none";
+    unManifest.parentElement.style.display=refugeeValue?"":"none";
 
     if(!has){
       passportPhoto.value="";
@@ -837,21 +702,16 @@ function addApplicant(isPrimary=false){
 
   passport.addEventListener("change",updateConditional);
   refugee.addEventListener("change",updateConditional);
-
   updateConditional();
 
   if(!isPrimary){
-
     const remove=document.createElement("button");
-
     remove.type="button";
     remove.className="secondary";
     remove.textContent="Remove applicant";
 
     remove.addEventListener("click",()=>{
-
       card.remove();
-
       renumberApplicants();
       updateFees();
     });
@@ -860,51 +720,33 @@ function addApplicant(isPrimary=false){
   }
 
   applicantsEl.appendChild(card);
-
   updateFees();
 }
 
 function renumberApplicants(){
-
-  [...applicantsEl.querySelectorAll(".applicant")].forEach(
-    (card,index)=>{
-
-      card.querySelector("h3").textContent=
-        index===0?"Primary Applicant":"Family Member "+index;
-    }
-  );
+  [...applicantsEl.querySelectorAll(".applicant")].forEach((card,index)=>{
+    card.querySelector("h3").textContent=
+      index===0?"Primary Applicant":"Family Member "+index;
+  });
 }
 
 /* DOCUMENTS */
 function fileToBase64(file){
-
   return new Promise((resolve,reject)=>{
-
     if(!file)return resolve(null);
 
     if(file.size>MAX_FILE_SIZE){
-
-      return reject(
-        new Error(file.name+" exceeds the 8 MB file limit.")
-      );
+      return reject(new Error(file.name+" exceeds the 8 MB file limit."));
     }
 
     if(!ALLOWED_FILE_TYPES.includes(file.type)){
-
-      return reject(
-        new Error(file.name+" must be PDF, JPEG or PNG.")
-      );
+      return reject(new Error(file.name+" must be PDF, JPEG or PNG."));
     }
 
     const reader=new FileReader();
 
-    reader.onload=()=>{
-      resolve(String(reader.result).split(",")[1]);
-    };
-
-    reader.onerror=()=>{
-      reject(new Error("Could not read "+file.name));
-    };
+    reader.onload=()=>resolve(String(reader.result).split(",")[1]);
+    reader.onerror=()=>reject(new Error("Could not read "+file.name));
 
     reader.readAsDataURL(file);
   });
@@ -912,82 +754,39 @@ function fileToBase64(file){
 
 /* COLLECT APPLICANT DETAILS */
 async function collectApplicant(card,index){
-
-  const get=name=>
-    card.querySelector('[name="'+name+'"]');
+  const get=name=>card.querySelector('[name="'+name+'"]');
 
   const first=get("first_name").value.trim();
   const last=get("last_name").value.trim();
 
   if(!first||!last){
-
-    throw new Error(
-      "Enter the first and last name for applicant "+(index+1)+"."
-    );
+    throw new Error("Enter the first and last name for applicant "+(index+1)+".");
   }
 
   const phoneInput=get("phone");
-
   const phoneInstance=phoneInstances.get(phoneInput);
 
   if(!phoneInstance){
-
-    throw new Error(
-      "WhatsApp phone selector is unavailable for applicant "+(index+1)+"."
-    );
+    throw new Error("WhatsApp phone selector is unavailable for applicant "+(index+1)+".");
   }
 
   await phoneInstance.promise;
 
-  if(
-    !phoneInput.value.trim()||
-    !phoneInstance.isValidNumber()
-  ){
-
-    throw new Error(
-      "Enter a valid international WhatsApp number for applicant "+(index+1)+"."
-    );
+  if(!phoneInput.value.trim()||!phoneInstance.isValidNumber()){
+    throw new Error("Enter a valid international WhatsApp number for applicant "+(index+1)+".");
   }
 
   const internationalPhone=phoneInstance.getNumber();
 
   if(!/^\+[1-9][0-9]{7,14}$/.test(internationalPhone)){
-
-    throw new Error(
-      "The WhatsApp number for applicant "+(index+1)+" is not in the required international format."
-    );
+    throw new Error("The WhatsApp number for applicant "+(index+1)+" is not in the required international format.");
   }
 
   const hasPassport=get("has_passport").value==="true";
-
   const isRefugee=get("is_refugee").value==="true";
 
-  const email=
-    get("email").value.trim()||
-    (index===0?currentUser.email:null);
-
-  if(index===0&&!email){
-
-    throw new Error(
-      "The primary applicant needs an email address."
-    );
-  }
-
-  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-
-    throw new Error(
-      "Enter a valid email address for applicant "+(index+1)+"."
-    );
-  }
-
-  if(
-    isRefugee&&
-    !get("refugee_card_number").value.trim()
-  ){
-
-    throw new Error(
-      "Enter the refugee card number for applicant "+(index+1)+"."
-    );
+  if(isRefugee&&!get("refugee_card_number").value.trim()){
+    throw new Error("Enter the refugee card number for applicant "+(index+1)+".");
   }
 
   const fileFields=[
@@ -1001,13 +800,11 @@ async function collectApplicant(card,index){
   const documents=[];
 
   for(const [field,applicable] of fileFields){
-
     if(!applicable)continue;
 
     const file=get(field).files[0];
 
     if(file){
-
       documents.push({
         file_name:file.name,
         content_type:file.type,
@@ -1017,55 +814,35 @@ async function collectApplicant(card,index){
     }
   }
 
-  if(
-    hasPassport&&
-    !documents.some(d=>d.document_type==="passport_photo")
-  ){
-
-    throw new Error(
-      "Upload a passport photo for applicant "+(index+1)+"."
-    );
+  if(hasPassport&&!documents.some(d=>d.document_type==="passport_photo")){
+    throw new Error("Upload a passport photo for applicant "+(index+1)+".");
   }
 
-  if(
-    hasPassport&&
-    !documents.some(d=>d.document_type==="passport_page")
-  ){
-
-    throw new Error(
-      "Upload the passport information page for applicant "+(index+1)+"."
-    );
+  if(hasPassport&&!documents.some(d=>d.document_type==="passport_page")){
+    throw new Error("Upload the passport information page for applicant "+(index+1)+".");
   }
 
   return {
     first_name:first,
     last_name:last,
-    email,
     phone:internationalPhone,
     nationality:get("nationality").value.trim(),
     passport_number:get("passport_number").value.trim(),
     date_of_birth:get("date_of_birth").value||null,
     has_passport:hasPassport,
     is_refugee:isRefugee,
-    refugee_card_number:isRefugee
-      ?get("refugee_card_number").value.trim()
-      :null,
-    un_manifest_number:isRefugee
-      ?get("un_manifest_number").value.trim()
-      :null,
+    refugee_card_number:isRefugee?get("refugee_card_number").value.trim():null,
+    un_manifest_number:isRefugee?get("un_manifest_number").value.trim():null,
     documents
   };
 }
 
-/* TRACKING */
+/* TRACKING HELPERS */
 function addRow(parent,label,value){
-
   const p=document.createElement("p");
-
   const strong=document.createElement("strong");
 
   strong.textContent=label+": ";
-
   p.appendChild(strong);
 
   p.appendChild(document.createTextNode(
@@ -1078,256 +855,130 @@ function addRow(parent,label,value){
 }
 
 function renderTracking(applications){
-
   trackingResults.innerHTML="";
 
   if(!applications.length){
-
-    trackingResults.textContent=
-      "You do not have any applications yet.";
-
+    trackingResults.textContent="You do not have any applications yet.";
     return;
   }
 
   applications.forEach(app=>{
-
     const card=document.createElement("div");
-
     card.className="tracking-card";
 
     const h=document.createElement("h3");
-
     h.textContent="Visa Application";
-
     card.appendChild(h);
 
     addRow(card,"Reference number",app.reference_number);
-
-    addRow(
-      card,
-      "Applying from",
-      firstDefined(app,["applying_from","applying_from_country"])
-    );
-
-    addRow(
-      card,
-      "Destination",
-      firstDefined(app,["destination_country","country_name"])
-    );
-
-    addRow(
-      card,
-      "Visa type",
-      firstDefined(app,["visa_type","visa_name"])
-    );
-
-    const processing=firstDefined(
-      app,
-      [
-        "processing_time_label",
-        "processing_time",
-        "estimated_processing_time"
-      ]
-    );
+    addRow(card,"Applying from",firstDefined(app,["applying_from_country","applying_from"]));
+    addRow(card,"Destination",app.destination_country);
+    addRow(card,"Visa type",app.visa_type);
 
     const days=Number(app.processing_days);
 
     addRow(
       card,
       "Estimated processing time",
-      processing||
-      (Number.isInteger(days)&&days>0
-        ?days+" days"
-        :"Not configured")
+      Number.isInteger(days)&&days>0?days+" days":"Not configured"
     );
 
-    addRow(
-      card,
-      "Application date",
-      firstDefined(app,["application_date","created_at"])
-    );
+    addRow(card,"Application date",firstDefined(app,["application_date","created_at"]));
 
     const status=document.createElement("p");
-
     const label=document.createElement("strong");
-
     label.textContent="Application status: ";
-
     status.appendChild(label);
 
     const badge=document.createElement("span");
-
     badge.className="status";
     badge.textContent=app.status||"Pending";
-
     status.appendChild(badge);
-
     card.appendChild(status);
 
-    /* PAYMENT DISPLAY */
     const paymentBox=document.createElement("div");
-
     paymentBox.className="payment-summary";
 
     const paymentHeading=document.createElement("h3");
-
     paymentHeading.textContent="Consultancy Service Fee";
-
     paymentBox.appendChild(paymentHeading);
 
     const paymentStatus=String(
       app.service_fee_payment_status||"pending"
     ).trim().toLowerCase();
 
-    const rawFee=firstDefined(
-      app,
-      ["service_fee","consultancy_service_fee"],
-      SERVICE_FEE_PER_APPLICANT
-    );
+    const validFee=Number.isFinite(Number(app.service_fee))
+      ?Number(app.service_fee)
+      :SERVICE_FEE_PER_APPLICANT;
 
-    const serviceFee=Number(rawFee);
-
-    const validFee=
-      Number.isFinite(serviceFee)&&serviceFee>=0
-        ?serviceFee
-        :SERVICE_FEE_PER_APPLICANT;
-
-    addRow(
-      paymentBox,
-      "Fee per applicant",
-      money(validFee)
-    );
+    addRow(paymentBox,"Fee per applicant",money(validFee));
 
     const paymentStatusLine=document.createElement("p");
-
-    paymentStatusLine.appendChild(
-      document.createTextNode("Payment status: ")
-    );
+    paymentStatusLine.appendChild(document.createTextNode("Payment status: "));
 
     const paymentBadge=document.createElement("span");
-
     paymentBadge.className="status";
 
     if(["approved","paid","confirmed"].includes(paymentStatus)){
-
       paymentBox.classList.add("payment-approved");
-
       paymentBadge.textContent="Payment Approved";
-
       paymentStatusLine.appendChild(paymentBadge);
-
       paymentBox.appendChild(paymentStatusLine);
 
-      const amount=document.createElement("p");
-
-      amount.className="payment-amount";
-
-      amount.textContent="Amount Needed: USD 0.00";
-
-      paymentBox.appendChild(amount);
-
       const note=document.createElement("p");
-
-      note.textContent=
-        "Your consultancy service fee payment has been approved by the administrator.";
-
+      note.textContent="Your consultancy service fee payment has been approved by the administrator.";
       paymentBox.appendChild(note);
 
     }else if(paymentStatus==="rejected"){
-
       paymentBox.classList.add("payment-rejected");
-
       paymentBadge.textContent="Payment Rejected";
-
       paymentStatusLine.appendChild(paymentBadge);
-
       paymentBox.appendChild(paymentStatusLine);
 
       const amount=document.createElement("p");
-
       amount.className="payment-amount";
-
       amount.textContent="Amount Needed: "+money(validFee);
-
       paymentBox.appendChild(amount);
 
       const note=document.createElement("p");
-
-      note.textContent=
-        "Your payment requires attention. Please contact the administrator for assistance before making another payment.";
-
+      note.textContent="Your payment requires attention. Please contact the administrator for assistance before making another payment.";
       paymentBox.appendChild(note);
 
     }else{
-
       paymentBadge.textContent="Pending";
-
       paymentStatusLine.appendChild(paymentBadge);
-
       paymentBox.appendChild(paymentStatusLine);
 
       const amount=document.createElement("p");
-
       amount.className="payment-amount";
-
       amount.textContent="Amount Needed: "+money(validFee);
-
       paymentBox.appendChild(amount);
 
       const note=document.createElement("p");
-
-      note.textContent=
-        "Your consultancy service fee is pending. Wait for verified payment instructions from the administrator before sending money.";
-
+      note.textContent="Your consultancy service fee is pending. Wait for verified payment instructions from the administrator before sending money.";
       paymentBox.appendChild(note);
     }
 
     card.appendChild(paymentBox);
 
-    addRow(
-      card,
-      "Government visa fee status",
-      app.visa_fee_payment_status||"pending"
-    );
-
-    addRow(
-      card,
-      "Administrator update",
-      firstDefined(
-        app,
-        ["admin_notes","status_message","remarks"],
-        "Please check back for further updates."
-      )
-    );
+    addRow(card,"Government visa fee status",app.visa_fee_payment_status||"pending");
 
     trackingResults.appendChild(card);
   });
 }
 
 async function loadTracking(){
-
   if(!currentUser){
-
-    trackingResults.textContent=
-      "Please sign in to view your applications.";
-
+    trackingResults.textContent="Please sign in to view your applications.";
     return;
   }
 
-  trackingResults.textContent=
-    "Loading your applications...";
+  trackingResults.textContent="Loading your applications...";
 
   try{
+    const result=await backendRequest({action:"my_applications"});
 
-    const result=await backendRequest({
-      action:"my_applications"
-    });
-
-    const apps=
-      result.applications||
-      result.my_applications||
-      result.data||
-      [];
+    const apps=result.applications||[];
 
     if(!Array.isArray(apps)){
       throw new Error("The tracking response was invalid.");
@@ -1336,38 +987,29 @@ async function loadTracking(){
     renderTracking(apps);
 
   }catch(error){
-
     console.error("Tracking error:",error);
-
     trackingResults.textContent=
       "We could not load your applications. Please refresh or contact support. "+
       (error.message||"");
   }
 }
 
-/* APPLICANT MESSAGES */
+/* MESSAGES */
 function updateUnread(count){
-
   const badge=document.getElementById("unreadCount");
-
   badge.textContent=count?String(count):"";
-
   badge.classList.toggle("hidden",!count);
 }
 
 function messageDate(value){
-
   const date=new Date(value);
-
   return value&&!Number.isNaN(date.getTime())
     ?date.toLocaleString()
     :"Date unavailable";
 }
 
 function renderInbox(messages,replies){
-
   const container=document.getElementById("inboxResults");
-
   container.innerHTML="";
 
   const items=[];
@@ -1382,76 +1024,45 @@ function renderInbox(messages,replies){
 
   (replies||[]).forEach(m=>items.push({
     text:m.message,
-    sender:m.sender_role==="admin"
-      ?"Administrator"
-      :"You",
+    sender:m.sender_role==="admin"?"Administrator":"You",
     created_at:m.created_at,
     is_read:m.is_read,
-    role:m.sender_role==="admin"
-      ?"admin"
-      :"applicant"
+    role:m.sender_role==="admin"?"admin":"applicant"
   }));
 
-  items.sort(
-    (a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0)
-  );
+  items.sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));
 
   if(!items.length){
-
     container.textContent="Your inbox is empty.";
-
-    document.getElementById("messageSummary").textContent=
-      "No messages yet.";
-
+    document.getElementById("messageSummary").textContent="No messages yet.";
     updateUnread(0);
-
     return;
   }
 
   let unread=0;
 
   items.forEach(item=>{
-
-    if(item.role==="admin"&&item.is_read!==true){
-      unread++;
-    }
+    if(item.role==="admin"&&item.is_read!==true)unread++;
 
     const card=document.createElement("div");
-
-    card.className=
-      "message-card "+
-      (item.role==="admin"
-        ?"admin-message"
-        :"applicant-message");
+    card.className="message-card "+(item.role==="admin"?"admin-message":"applicant-message");
 
     const heading=document.createElement("strong");
-
     heading.textContent=item.sender;
-
     card.appendChild(heading);
 
     const state=document.createElement("span");
-
-    state.className=
-      "message-status "+
-      (item.is_read===true?"read":"unread");
-
-    state.textContent=
-      item.is_read===true?"Read":"Unread";
-
+    state.className="message-status "+(item.is_read===true?"read":"unread");
+    state.textContent=item.is_read===true?"Read":"Unread";
     card.appendChild(state);
 
     const body=document.createElement("p");
-
     body.style.whiteSpace="pre-wrap";
     body.textContent=item.text||"";
-
     card.appendChild(body);
 
     const time=document.createElement("small");
-
     time.textContent=messageDate(item.created_at);
-
     card.appendChild(time);
 
     container.appendChild(card);
@@ -1460,30 +1071,21 @@ function renderInbox(messages,replies){
   updateUnread(unread);
 
   document.getElementById("messageSummary").textContent=
-    items.length+
-    " message(s), "+
-    unread+
-    " unread from administrator.";
+    items.length+" message(s), "+unread+" unread from administrator.";
 }
 
 async function loadMessages(){
-
-  if(!currentUser)return;
-
-  if(loadingMessages)return;
+  if(!currentUser||loadingMessages)return;
 
   loadingMessages=true;
 
   const container=document.getElementById("inboxResults");
-
   container.textContent="Loading messages...";
 
   try{
-
     const client=getClient();
 
     const [m,r]=await Promise.all([
-
       client.from("applicant_messages")
         .select("id,message,is_read,created_at,sender_name")
         .eq("recipient_user_id",currentUser.id)
@@ -1496,11 +1098,9 @@ async function loadMessages(){
     ]);
 
     if(m.error)throw m.error;
-
     if(r.error)throw r.error;
 
     const messages=m.data||[];
-
     const replies=r.data||[];
 
     renderInbox(messages,replies);
@@ -1510,14 +1110,10 @@ async function loadMessages(){
       .map(x=>x.id);
 
     const unreadReplies=replies
-      .filter(x=>
-        x.sender_role==="admin"&&
-        x.is_read!==true
-      )
+      .filter(x=>x.sender_role==="admin"&&x.is_read!==true)
       .map(x=>x.id);
 
     if(unreadMessages.length){
-
       const {error}=await client
         .from("applicant_messages")
         .update({is_read:true})
@@ -1528,7 +1124,6 @@ async function loadMessages(){
     }
 
     if(unreadReplies.length){
-
       const {error}=await client
         .from("applicant_message_replies")
         .update({is_read:true})
@@ -1540,63 +1135,44 @@ async function loadMessages(){
     }
 
     if(unreadMessages.length||unreadReplies.length){
-
       renderInbox(
         messages.map(x=>({...x,is_read:true})),
-        replies.map(x=>
-          x.sender_role==="admin"
-            ?({...x,is_read:true})
-            :x
-        )
+        replies.map(x=>x.sender_role==="admin"?({...x,is_read:true}):x)
       );
     }
 
   }catch(error){
-
     console.error("Messages error:",error);
-
-    container.textContent=
-      "Messages could not be loaded. "+
-      (error.message||"");
-
+    container.textContent="Messages could not be loaded. "+(error.message||"");
   }finally{
-
     loadingMessages=false;
   }
 }
 
 /* SEND APPLICANT REPLY */
 async function sendApplicantReply(){
-
   if(sendingReply)return;
 
   if(!currentUser){
-
     showReplyNotice("Please sign in first.","error");
-
     return;
   }
 
   const input=document.getElementById("replyMessage");
-
   const text=input.value.trim();
 
   if(!text){
-
     showReplyNotice("Write a message first.","error");
-
     return;
   }
 
   sendingReply=true;
 
   const button=document.getElementById("sendApplicantReply");
-
   button.disabled=true;
   button.textContent="Sending...";
 
   try{
-
     const {error}=await getClient()
       .from("applicant_message_replies")
       .insert({
@@ -1610,26 +1186,16 @@ async function sendApplicantReply(){
     if(error)throw error;
 
     input.value="";
-
-    showReplyNotice(
-      "Your message has been sent.",
-      "success"
-    );
-
+    showReplyNotice("Your message has been sent.","success");
     await loadMessages();
 
   }catch(error){
-
     showReplyNotice(
-      "Your message could not be sent: "+
-      (error.message||"Please try again."),
+      "Your message could not be sent: "+(error.message||"Please try again."),
       "error"
     );
-
   }finally{
-
     sendingReply=false;
-
     button.disabled=false;
     button.textContent="Send Message";
   }
@@ -1637,15 +1203,11 @@ async function sendApplicantReply(){
 
 /* SUBMISSION RESULTS */
 function appendResult(parent,label,value){
-
   const p=document.createElement("p");
-
   const strong=document.createElement("strong");
 
   strong.textContent=label+": ";
-
   p.appendChild(strong);
-
   p.appendChild(document.createTextNode(
     value===null||value===undefined||value===""
       ?"Not provided"
@@ -1657,301 +1219,180 @@ function appendResult(parent,label,value){
 
 /* SUBMIT APPLICATION */
 async function submitApplication(){
-
   if(submitting)return;
 
   hideMessage();
 
   if(!currentUser){
-
-    showMessage(
-      "Please sign in before submitting.",
-      "error"
-    );
-
+    showMessage("Please sign in before submitting.","error");
     return;
   }
 
   if(!applyingFromEl.value){
-
-    showMessage(
-      "Select your applying-from country.",
-      "error"
-    );
-
+    showMessage("Select your applying-from country.","error");
     applyingFromEl.focus();
-
     return;
   }
 
   if(!countryEl.value||!visaTypeEl.value||!selectedVisa){
-
-    showMessage(
-      "Select a destination country and visa type.",
-      "error"
-    );
-
+    showMessage("Select a destination country and visa type.","error");
     return;
   }
 
   if(!getFeeBounds(selectedVisa)){
-
     showMessage(
       "The official visa fee range is missing or invalid. No application was submitted.",
       "error"
     );
-
     return;
   }
 
   if(!document.getElementById("confirm").checked){
-
-    showMessage(
-      "Please confirm the information before submitting.",
-      "error"
-    );
-
+    showMessage("Please confirm the information before submitting.","error");
     return;
   }
 
-  const cards=[
-    ...applicantsEl.querySelectorAll(".applicant")
-  ];
+  const cards=[...applicantsEl.querySelectorAll(".applicant")];
 
   if(!cards.length||cards.length>MAX_APPLICANTS){
-
-    showMessage(
-      "Check the number of applicants.",
-      "error"
-    );
-
+    showMessage("Check the number of applicants.","error");
     return;
   }
 
   submitting=true;
-
   submitButton.disabled=true;
-
   submitButton.textContent="Submitting application...";
 
   try{
-
     const applicants=[];
 
     for(let i=0;i<cards.length;i++){
-
-      applicants.push(
-        await collectApplicant(cards[i],i)
-      );
+      applicants.push(await collectApplicant(cards[i],i));
     }
 
     const result=await backendRequest({
-
       action:"submit",
-
       destination_country_id:countryEl.value,
-
       applying_from_country_id:applyingFromEl.value,
-
       visa_type_id:visaTypeEl.value,
-
       applicants
     });
 
+    /* V22.4 returns applications[] */
     const submitted=result.applications||[];
 
-    const details=document.getElementById("resultDetails");
+    if(!Array.isArray(submitted)){
+      throw new Error("The backend returned an invalid application response.");
+    }
 
+    const details=document.getElementById("resultDetails");
     details.innerHTML="";
 
     submitted.forEach((app,index)=>{
-
       const item=document.createElement("div");
-
       item.className="fee-box";
 
       const heading=document.createElement("h3");
-
       heading.textContent="Applicant "+(index+1);
-
       item.appendChild(heading);
 
-      appendResult(
-        item,
-        "Reference number",
-        app.reference_number
-      );
-
-      appendResult(
-        item,
-        "Destination",
-        app.destination_country
-      );
-
-      appendResult(
-        item,
-        "Visa type",
-        app.visa_type
-      );
-
-      appendResult(
-        item,
-        "Estimated official government visa fee",
-        feeRangeText(selectedVisa)
-      );
-
-      appendResult(
-        item,
-        "Consultancy service fee",
-        money(firstDefined(
-          app,
-          ["service_fee"],
-          SERVICE_FEE_PER_APPLICANT
-        ))
-      );
-
-      appendResult(
-        item,
-        "Consultancy service fee payment status",
-        app.service_fee_payment_status||"pending"
-      );
-
-      appendResult(
-        item,
-        "Government visa fee payment status",
-        app.visa_fee_payment_status||"pending"
-      );
+      appendResult(item,"Reference number",app.reference_number);
+      appendResult(item,"Destination",countryEl.options[countryEl.selectedIndex].text);
+      appendResult(item,"Visa type",selectedVisa.visa_name);
+      appendResult(item,"Estimated official government visa fee",feeRangeText(selectedVisa));
+      appendResult(item,"Consultancy service fee",money(app.service_fee??SERVICE_FEE_PER_APPLICANT));
+      appendResult(item,"Consultancy service fee payment status",app.service_fee_payment_status||"pending");
+      appendResult(item,"Government visa fee payment status",app.visa_fee_payment_status||"pending");
 
       details.appendChild(item);
     });
 
-    document.getElementById("results")
-      .classList.remove("hidden");
+    document.getElementById("results").classList.remove("hidden");
 
     if(!submitted.length){
-
       showMessage(
         result.message||
         "The backend returned no application records. Check your tracking page before submitting again.",
         "info"
       );
-
     }else if(submitted.length!==applicants.length){
-
       showMessage(
         "The backend returned an unexpected number of records. Do not submit again until you have checked your tracking page.",
         "info"
       );
-
     }else{
+      let notice=result.message||"Your application was submitted successfully. Payment remains pending until verified.";
 
-      showMessage(
-        result.message||
-        "Your application was submitted successfully. Payment remains pending until verified.",
-        "success"
-      );
+      if(result.email_queue_warnings?.length){
+        notice+=" Confirmation email warning: "+result.email_queue_warnings.join(" ");
+      }else{
+        notice+=" Confirmation emails are addressed to your signed-in account: "+(result.confirmation_email_recipient||currentUser.email)+".";
+      }
+
+      showMessage(notice,"success");
     }
 
     submitButton.textContent="Application submitted";
 
     await loadTracking();
-
     await loadMessages();
 
   }catch(error){
-
     console.error("Application submission error:",error);
 
-    showMessage(
-      error.message||"Application submission failed.",
-      "error"
-    );
+    showMessage(error.message||"Application submission failed.","error");
 
     submitButton.disabled=false;
-
     submitButton.textContent="Submit Visa Application";
 
   }finally{
-
     submitting=false;
   }
 }
 
 /* EVENTS */
+applyingFromEl.addEventListener("change",updateProcessingTime);
 
-/* Applying-from selection */
-applyingFromEl.addEventListener("change",()=>{
-  updateProcessingTime();
-});
-
-/* Destination selection */
 countryEl.addEventListener("change",async()=>{
-
   hideMessage();
 
   if(!countryEl.value){
-
     visaRequestNumber++;
-
-    visaTypeEl.innerHTML=
-      '<option value="">Select a destination country first</option>';
-
+    visaTypeEl.innerHTML='<option value="">Select a destination country first</option>';
     visaTypeEl.disabled=true;
-
     selectedVisa=null;
-
     visaTypes=[];
-
     updateFees();
-
     updateProcessingTime();
-
     return;
   }
 
   try{
-
     await loadVisaTypes(countryEl.value);
-
   }catch(error){
-
-    visaTypeEl.innerHTML=
-      '<option value="">Could not load visa types</option>';
-
+    visaTypeEl.innerHTML='<option value="">Could not load visa types</option>';
     visaTypeEl.disabled=true;
-
     showMessage(error.message,"error");
   }
 });
 
-/* Visa type selection */
 visaTypeEl.addEventListener("change",()=>{
-
   selectedVisa=visaTypes.find(
     v=>String(v.id)===String(visaTypeEl.value)
   )||null;
 
   updateFees();
-
   updateProcessingTime();
 
   if(selectedVisa&&!getFeeBounds(selectedVisa)){
-
-    showMessage(
-      "The official fee range is not configured for this visa type.",
-      "error"
-    );
+    showMessage("The official fee range is not configured for this visa type.","error");
   }
 });
 
-/* Buttons */
 document.getElementById("addApplicant")
   .addEventListener("click",()=>addApplicant(false));
 
-submitButton.addEventListener(
-  "click",
-  submitApplication
-);
+submitButton.addEventListener("click",submitApplication);
 
 document.getElementById("refreshTracking")
   .addEventListener("click",loadTracking);
@@ -1969,32 +1410,22 @@ document.querySelector('a[href="#myMessagesSection"]')
 
 /* INITIALIZATION */
 async function initialise(){
-
   try{
-
     await loadUser();
 
     document.getElementById("signInPrompt").style.display="none";
 
-    /* Create the primary applicant */
     addApplicant(true);
 
-    /* Load both country dropdowns from V20 */
     await loadCountries();
 
     updateFees();
 
-    /* Load applicant data */
     await loadTracking();
-
     await loadMessages();
 
   }catch(error){
-
-    console.error(
-      "V20 application page initialization:",
-      error
-    );
+    console.error("V22.4 application page initialization:",error);
 
     showMessage(
       error.message||"Could not initialize the application page.",
@@ -2003,15 +1434,9 @@ async function initialise(){
 
     submitButton.disabled=true;
 
-    trackingResults.textContent=
-      "Please sign in to view your applications.";
-
-    document.getElementById("inboxResults").textContent=
-      "Please sign in to view your messages.";
-
-    document.getElementById("messageSummary").textContent=
-      "Sign in to access your inbox.";
-
+    trackingResults.textContent="Please sign in to view your applications.";
+    document.getElementById("inboxResults").textContent="Please sign in to view your messages.";
+    document.getElementById("messageSummary").textContent="Sign in to access your inbox.";
     document.getElementById("signInPrompt").style.display="block";
   }
 }
