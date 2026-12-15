@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -13,16 +12,16 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f3f6fa;color:#172033;font:15px Arial,sans-serif}
-header{background:#12345a;color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header{background:#12345a;color:white;padding:18px;display:flex;justify-content:space-between;gap:12px;align-items:center}
 header a{color:white}
 main{max-width:1500px;margin:22px auto;padding:0 14px}
 .panel,.toolbar,.stat,.login-box{background:white;border:1px solid #e1e7ef;border-radius:10px;padding:16px;margin-bottom:16px}
 .login-box{max-width:430px;margin:45px auto;padding:25px}
 .login-box h2{text-align:center;color:#12345a}
-input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:6px;font:inherit;max-width:100%}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}
 label{display:block;font-weight:bold;margin:10px 0 5px}
 button{border:0;border-radius:6px;background:#1557a0;color:white;padding:10px 14px;cursor:pointer}
-button:disabled{opacity:.55}
+button:disabled{opacity:.5}
 button.secondary{background:#475569}
 button.danger{background:#b91c1c}
 nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
@@ -42,6 +41,7 @@ th{background:#f8fafc}
 .actions{display:flex;gap:6px;flex-wrap:wrap;min-width:180px}
 .actions button{font-size:12px;padding:7px 9px}
 .filter-grid{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:9px;margin-top:12px}
+textarea{min-height:100px;resize:vertical}
 .detail-overlay{position:fixed;inset:0;background:#0009;z-index:1000;display:none;overflow:auto;padding:12px}
 .detail-overlay.open{display:block}
 .detail-modal{background:white;max-width:950px;margin:15px auto;padding:20px;border-radius:12px}
@@ -49,27 +49,14 @@ th{background:#f8fafc}
 .detail-field{background:#f8fafc;border:1px solid #e5eaf0;border-radius:7px;padding:10px;overflow-wrap:anywhere}
 .detail-field label{font-size:12px;color:#64748b;margin:0 0 5px}
 .detail-field strong{white-space:pre-wrap}
-.detail-section{margin:20px 0}
-.detail-section h3{color:#12345a;border-bottom:1px solid #e5eaf0;padding-bottom:8px}
 .document-item,.message-item{border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
-.document-item{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.message-item.admin{background:#eff6ff}
-.message-item.applicant{background:#f8fafc}
-.message-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-textarea{min-height:100px;resize:vertical}
-.timeline{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.stage{padding:9px 4px;text-align:center;background:#e2e8f0;border-radius:6px;font-size:12px}
-.stage.done{background:#dcfce7;color:#166534}
-.stage.current{background:#dbeafe;color:#1d4ed8;font-weight:bold}
+.message-item{background:#eff6ff}
 .password-wrap{display:flex;gap:6px}
 .password-wrap input{flex:1}
-.password-wrap button{width:50px}
 @media(max-width:800px){
- .stats{grid-template-columns:repeat(2,1fr)}
- header{align-items:flex-start;flex-direction:column}
- .filter-grid,.message-grid,.detail-grid{grid-template-columns:1fr}
- .timeline{grid-template-columns:1fr}
- .document-item{align-items:flex-start;flex-direction:column}
+.stats{grid-template-columns:repeat(2,1fr)}
+header{align-items:flex-start;flex-direction:column}
+.filter-grid,.detail-grid{grid-template-columns:1fr}
 }
 @media(max-width:500px){.stats{grid-template-columns:1fr 1fr}}
 </style>
@@ -79,8 +66,8 @@ textarea{min-height:100px;resize:vertical}
 <header>
   <div>
     <strong>Global Online Visa Applications</strong>
-    <div>Administrator Dashboard · V20</div>
-    <a id="publicWebsiteLink" href="https://globalvisaagencies.netlify.app/" target="_blank" rel="noopener noreferrer">Visit official website</a>
+    <div>Administrator Dashboard · V22.4</div>
+    <a id="publicWebsiteLink" href="https://globalvisaagencies.netlify.app/" target="_blank" rel="noopener">Visit website</a>
   </div>
   <div>
     <span id="adminEmail"></span>
@@ -100,9 +87,9 @@ textarea{min-height:100px;resize:vertical}
     <label for="password">Password</label>
     <div class="password-wrap">
       <input id="password" type="password" autocomplete="current-password" required>
-      <button id="togglePassword" type="button">👁</button>
+      <button id="togglePassword" type="button">Show</button>
     </div>
-    <button id="loginButton" type="submit" style="width:100%">Sign in</button>
+    <button id="loginButton" type="submit" style="width:100%;margin-top:12px">Sign in</button>
   </form>
   <button id="forgotPassword" class="secondary" type="button" style="margin-top:12px">Forgot password?</button>
 </section>
@@ -122,17 +109,18 @@ textarea{min-height:100px;resize:vertical}
   <form id="newPasswordForm">
     <label for="newPassword">New password</label>
     <input id="newPassword" type="password" minlength="8" required>
-    <label for="confirmNewPassword">Confirm new password</label>
+    <label for="confirmNewPassword">Confirm password</label>
     <input id="confirmNewPassword" type="password" minlength="8" required>
     <button type="submit" id="saveNewPassword">Save new password</button>
   </form>
 </section>
 
 <section id="dashboard" class="hidden">
+
 <div class="stats">
   <div class="stat">Applications<strong id="statApps">—</strong></div>
-  <div class="stat">Unpaid service fees<strong id="statServicePending">—</strong></div>
-  <div class="stat">Paid service fees<strong id="statServicePaid">—</strong></div>
+  <div class="stat">Unpaid service fees<strong id="statPending">—</strong></div>
+  <div class="stat">Paid service fees<strong id="statPaid">—</strong></div>
   <div class="stat">Enquiries<strong id="statEnquiries">—</strong></div>
 </div>
 
@@ -140,14 +128,13 @@ textarea{min-height:100px;resize:vertical}
   <h3>Search and filter applications</h3>
   <input id="search" placeholder="Reference, applicant, email, passport…">
   <div class="filter-grid">
-    <select id="statusFilter"><option value="">All application statuses</option></select>
+    <select id="statusFilter"><option value="">All statuses</option></select>
     <select id="serviceFilter">
       <option value="">All service fee statuses</option>
       <option value="pending">Service fee pending</option>
       <option value="paid">Service fee paid</option>
     </select>
     <select id="destinationFilter"><option value="">All destinations</option></select>
-    <select id="visaFilter"><option value="">All visa types</option></select>
   </div>
   <button id="clearFilters" class="secondary" type="button" style="margin-top:10px">Clear filters</button>
   <button id="refresh" type="button" style="margin-top:10px">Refresh data</button>
@@ -159,34 +146,36 @@ textarea{min-height:100px;resize:vertical}
   <button data-tab="enquiries" type="button">Enquiries</button>
   <button data-tab="notifications" type="button">Email queue</button>
   <button data-tab="messages" type="button">Applicant messages</button>
-  <button data-tab="processing-times" type="button">Processing times</button>
+  <button data-tab="processing" type="button">Processing times</button>
 </nav>
 
 <section id="applications" class="panel tab">
   <h2>Visa applications</h2>
   <p class="fee-note">
     Consultancy service fee: USD $285 per applicant.
-    Government visa fees are separate and must be verified independently.
+    Government visa fees are separate.
     An application cannot enter Processing until its service fee is paid.
   </p>
   <div class="table-wrap">
     <table>
-      <thead><tr>
-        <th>Reference</th><th>Applicant</th><th>Applying from</th>
-        <th>Destination / Visa</th><th>Consultancy fee</th>
-        <th>Government visa fee</th><th>Status</th><th>Payments</th><th>Actions</th>
-      </tr></thead>
+      <thead>
+        <tr>
+          <th>Reference</th><th>Applicant</th><th>Applying from</th>
+          <th>Destination / Visa</th><th>Consultancy fee</th>
+          <th>Government fee</th><th>Status</th><th>Payments</th><th>Actions</th>
+        </tr>
+      </thead>
       <tbody id="appRows"></tbody>
     </table>
   </div>
 </section>
 
 <section id="payments" class="panel tab hidden">
-  <h2>Separate payment records</h2>
-  <p class="fee-note">Consultancy service fee payments and government visa fee payments are recorded independently. No combined payment total is calculated or displayed.</p>
+  <h2>Payment records</h2>
+  <p class="fee-note">Service fees and government visa fees are recorded separately. No combined total is calculated.</p>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Date</th><th>Application</th><th>Payment type</th><th>Amount</th><th>Status</th><th>Record ID</th></tr></thead>
+      <thead><tr><th>Date</th><th>Application</th><th>Type</th><th>Amount</th><th>Status</th><th>PRC</th></tr></thead>
       <tbody id="paymentRows"></tbody>
     </table>
   </div>
@@ -204,10 +193,10 @@ textarea{min-height:100px;resize:vertical}
 
 <section id="notifications" class="panel tab hidden">
   <h2>Email notification queue</h2>
-  <p class="muted">View queued notifications and their delivery status.</p>
+  <p class="muted">Shows queued email notifications and their delivery status.</p>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Date</th><th>Recipient</th><th>Type</th><th>Status</th><th>Event key</th></tr></thead>
+      <thead><tr><th>Date</th><th>Recipient</th><th>Type</th><th>Status</th><th>Event</th></tr></thead>
       <tbody id="notificationRows"></tbody>
     </table>
   </div>
@@ -215,49 +204,31 @@ textarea{min-height:100px;resize:vertical}
 
 <section id="messages" class="panel tab hidden">
   <h2>Applicant messaging centre</h2>
+  <label for="messageApplication">Select application</label>
+  <select id="messageApplication"><option value="">Select an application</option></select>
 
-  <div class="message-grid">
-    <div class="panel">
-      <h3>Announcement to all applicants</h3>
-      <textarea id="broadcastMessage" placeholder="Write your announcement…"></textarea>
-      <button id="sendBroadcast" type="button">Send announcement</button>
-    </div>
+  <label for="privateMessage">Private message</label>
+  <textarea id="privateMessage" placeholder="Write a message to the applicant…"></textarea>
+  <button id="sendPrivate" type="button">Send private message</button>
 
-    <div class="panel">
-      <h3>Private message</h3>
-      <label for="messageApplicant">Select applicant</label>
-      <select id="messageApplicant"><option value="">Load applicants first</option></select>
-      <label for="privateMessage">Message</label>
-      <textarea id="privateMessage"></textarea>
-      <button id="sendPrivate" type="button">Send private message</button>
+  <label for="missingDocumentMessage">Request missing documents</label>
+  <textarea id="missingDocumentMessage" placeholder="Describe the documents required…"></textarea>
+  <button id="sendMissingDocument" class="secondary" type="button">Send document request</button>
 
-      <label for="missingDocumentMessage">Missing documents request</label>
-      <textarea id="missingDocumentMessage" placeholder="Describe the documents required…"></textarea>
-      <button id="sendMissingDocument" class="secondary" type="button">Send document request</button>
+  <label for="paymentInstructionsMessage">Payment instructions</label>
+  <textarea id="paymentInstructionsMessage" placeholder="Enter payment instructions…"></textarea>
+  <button id="sendPaymentInstructions" class="secondary" type="button">Send payment instructions</button>
 
-      <label for="paymentInstructionsMessage">Payment instructions</label>
-      <textarea id="paymentInstructionsMessage" placeholder="Enter the payment instructions for this applicant…"></textarea>
-      <button id="sendPaymentInstructions" class="secondary" type="button">Send payment instructions</button>
-    </div>
-  </div>
-
-  <div class="panel">
-    <h3>Applicant conversation</h3>
-    <button id="loadReplies" class="secondary" type="button">Load conversation</button>
-    <div id="replyThread"><p class="muted">Select an applicant and load the conversation.</p></div>
-    <label for="adminReply">Administrator response</label>
-    <textarea id="adminReply"></textarea>
-    <button id="sendReply" type="button">Send response</button>
-  </div>
+  <p class="fee-note">Messages are sent through the secure V22.4 backend to the applicant's account.</p>
 </section>
 
-<section id="processing-times" class="panel tab hidden">
+<section id="processing" class="panel tab hidden">
   <h2>Visa processing times</h2>
-  <p class="fee-note">Processing estimates are read from the visa_types records. The configured processing_days value is an estimate, not a guaranteed decision date.</p>
+  <p class="fee-note">Processing days are estimates, not guaranteed decision dates.</p>
   <div class="table-wrap">
     <table>
-      <thead><tr><th>Destination</th><th>Visa type</th><th>Processing days</th><th>Official visa fee minimum</th><th>Official visa fee maximum</th></tr></thead>
-      <tbody id="processingRows"><tr><td colspan="5">Refresh dashboard to load visa types.</td></tr></tbody>
+      <thead><tr><th>Destination</th><th>Visa type</th><th>Processing days</th><th>Government fee minimum</th><th>Government fee maximum</th></tr></thead>
+      <tbody id="processingRows"></tbody>
     </table>
   </div>
 </section>
@@ -267,7 +238,7 @@ textarea{min-height:100px;resize:vertical}
 <div id="detailOverlay" class="detail-overlay" role="dialog" aria-modal="true">
   <div class="detail-modal">
     <div style="display:flex;justify-content:space-between;gap:10px">
-      <div><h2 id="detailTitle">Applicant details</h2><div id="detailReference" class="muted"></div></div>
+      <div><h2 id="detailTitle">Application details</h2><div id="detailReference" class="muted"></div></div>
       <button id="closeDetails" class="secondary" type="button">Close</button>
     </div>
     <div id="detailContent"></div>
@@ -278,30 +249,30 @@ textarea{min-height:100px;resize:vertical}
 (() => {
 "use strict";
 
-const BACKEND_VERSION = "visa-backend-v20";
-const BACKEND_FUNCTION_NAME = "supabase-functions-visa-backend-v20-index-ts";
+const BACKEND_VERSION = "visa-backend-v22.4";
+const BACKEND_FUNCTION_NAME = "supabase-functions-visa-backend-v22-4-index-ts";
 const SERVICE_FEE_PER_APPLICANT = 285;
-const OFFICIAL_SITE = "https://globalvisaagencies.netlify.app";
 
 let sb;
-let apps=[];
-let payments=[];
-let enquiries=[];
-let notifications=[];
-let messageApplicants=[];
-let countries=[];
-let visaTypes=[];
-let currentAdmin=null;
+let apps = [];
+let payments = [];
+let enquiries = [];
+let notifications = [];
+let visaTypes = [];
+let countries = [];
 
-const $=id=>document.getElementById(id);
+const $ = id => document.getElementById(id);
 
-const STATUS_OPTIONS=[
-  "Pending","Under Review","Documents Verified","Processing","Approved","Rejected"
+const STATUS_OPTIONS = [
+  "Pending","Under Review","Documents Verified",
+  "Processing","Approved","Rejected"
 ];
 
 function notice(message,type="info"){
   $("notice").textContent=message;
-  $("notice").className="notice"+(type==="error"?" error":type==="success"?" success":"");
+  $("notice").className="notice"+(
+    type==="error"?" error":type==="success"?" success":""
+  );
 }
 
 function esc(value){
@@ -313,7 +284,9 @@ function esc(value){
 function money(value){
   const n=Number(value);
   if(!Number.isFinite(n))return "Not available";
-  return new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"}).format(n);
+  return new Intl.NumberFormat("en-US",{
+    style:"currency",currency:"USD"
+  }).format(n);
 }
 
 function date(value){
@@ -322,52 +295,46 @@ function date(value){
   return Number.isNaN(d.getTime())?"—":d.toLocaleString();
 }
 
-function relationOne(value){
+function one(value){
   return Array.isArray(value)?(value[0]||{}):(value||{});
 }
 
-function applicant(application){
-  return relationOne(application.applicants);
+function applicant(a){return one(a.applicants);}
+function visa(a){return one(a.visa_types);}
+
+function applicantCount(a){
+  const n=Number(a.applicant_count||a.applicants_count||1);
+  return Number.isInteger(n)&&n>0?n:1;
 }
 
-function visa(application){
-  return relationOne(application.visa_types);
+function serviceFee(a){
+  return SERVICE_FEE_PER_APPLICANT*applicantCount(a);
 }
 
-function applicantCount(application){
-  const explicit=Number(application.applicant_count??application.applicants_count??application.number_of_applicants);
-  if(Number.isInteger(explicit)&&explicit>0)return explicit;
-  if(Array.isArray(application.applicants)&&application.applicants.length)return application.applicants.length;
-  return 1;
+function serviceStatus(a){
+  return String(a.service_fee_payment_status||"pending").toLowerCase();
 }
 
-function serviceFee(application){
-  return SERVICE_FEE_PER_APPLICANT*applicantCount(application);
+function visaStatus(a){
+  return String(a.visa_fee_payment_status||"pending").toLowerCase();
 }
 
-function serviceStatus(application){
-  return String(application.service_fee_payment_status||"pending").toLowerCase();
+function servicePaid(a){
+  return ["paid","approved","confirmed"].includes(serviceStatus(a));
 }
 
-function visaFeeStatus(application){
-  return String(application.visa_fee_payment_status||"pending").toLowerCase();
-}
+function backendUrl(){
+  if(!window.SUPABASE_URL||!window.SUPABASE_ANON_KEY){
+    throw new Error("Supabase configuration is missing in config.js.");
+  }
 
-function servicePaid(application){
-  return ["paid","approved","confirmed"].includes(serviceStatus(application));
-}
-
-/* Correct V20 deployed function URL.
-   The deployed function slug is different from the internal version string. */
-
-function getBackendUrl(){
-  const url=(window.SUPABASE_FUNCTION_URL ||
+  const url=(window.SUPABASE_FUNCTION_URL||
     window.SUPABASE_URL.replace(/\/$/,"")+
     "/functions/v1/"+BACKEND_FUNCTION_NAME
   ).replace(/\/+$/,"");
 
   if(!url.endsWith("/"+BACKEND_FUNCTION_NAME)){
-    throw new Error("Incorrect V20 function URL. Check config.js.");
+    throw new Error("Incorrect V22.4 function URL. Check config.js.");
   }
 
   return url;
@@ -376,79 +343,29 @@ function getBackendUrl(){
 async function api(payload){
   const {data,error}=await sb.auth.getSession();
   if(error)throw error;
-  if(!data.session)throw new Error("Your session has expired. Please sign in again.");
+  if(!data.session)throw new Error("Session expired. Sign in again.");
 
-  const backendUrl=getBackendUrl();
-
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),30000);
-
-  try{
-    const response=await fetch(backendUrl,{
-      method:"POST",
-      headers:{
-        "Content-Type":"application/json",
-        "apikey":window.SUPABASE_ANON_KEY,
-        "Authorization":"Bearer "+data.session.access_token
-      },
-      body:JSON.stringify(payload),
-      signal:controller.signal
-    });
-
-    const result=await response.json().catch(()=>({}));
-    if(!response.ok||result.ok===false||result.success===false){
-      throw new Error(result.error||result.message||"Backend request failed.");
-    }
-    if(result.version&&result.version!==BACKEND_VERSION){
-      throw new Error("Backend version mismatch. Expected V20.");
-    }
-    return result;
-  }catch(error){
-    if(error.name==="AbortError")throw new Error("Request timed out. Please try again.");
-    throw error;
-  }finally{
-    clearTimeout(timeout);
-  }
-}
-
-async function verifyAdmin(){
-  const {data,error}=await sb.rpc("is_admin");
-  if(error)throw new Error("Could not verify administrator access: "+error.message);
-  if(data!==true)throw new Error("This account is not authorised as an administrator.");
-}
-
-/* Load the country catalogue and all visa types from the V20 backend.
-   Visa types are fetched separately for each country because the V20
-   visa_types action requires country_id. */
-
-async function loadCatalogData(){
-  const countryResult=await api({action:"countries"});
-  countries=countryResult.countries||[];
-
-  const validCountries=countries.filter(country=>country.id);
-
-  const visaResults=await Promise.all(
-    validCountries.map(country=>
-      api({
-        action:"visa_types",
-        country_id:country.id
-      })
-    )
-  );
-
-  visaTypes=[];
-
-  visaResults.forEach((result,index)=>{
-    const country=validCountries[index];
-
-    (result.visa_types||[]).forEach(v=>{
-      visaTypes.push({
-        ...v,
-        country_id:v.country_id||country.id,
-        country_name:v.country_name||country.country_name
-      });
-    });
+  const response=await fetch(backendUrl(),{
+    method:"POST",
+    headers:{
+      "Content-Type":"application/json",
+      "apikey":window.SUPABASE_ANON_KEY,
+      "Authorization":"Bearer "+data.session.access_token
+    },
+    body:JSON.stringify(payload)
   });
+
+  const result=await response.json().catch(()=>({}));
+
+  if(!response.ok||result.ok===false||result.success===false){
+    throw new Error(result.error||result.message||"Backend request failed.");
+  }
+
+  if(result.version&&result.version!==BACKEND_VERSION){
+    throw new Error("Backend version mismatch. Expected V22.4.");
+  }
+
+  return result;
 }
 
 function showLogin(){
@@ -480,23 +397,24 @@ $("forgotPassword").addEventListener("click",()=>{
 
 $("backToLogin").addEventListener("click",showLogin);
 
-$("recoveryForm").addEventListener("submit",async event=>{
-  event.preventDefault();
+$("recoveryForm").addEventListener("submit",async e=>{
+  e.preventDefault();
   $("recoveryButton").disabled=true;
   try{
-    const {error}=await sb.auth.resetPasswordForEmail($("recoveryEmail").value.trim(),{
-      redirectTo:window.location.origin+window.location.pathname
-    });
+    const {error}=await sb.auth.resetPasswordForEmail(
+      $("recoveryEmail").value.trim(),
+      {redirectTo:location.origin+location.pathname}
+    );
     if(error)throw error;
-    notice("If the account exists, a recovery email has been sent. Check your inbox and spam folder.","success");
-  }catch(error){notice(error.message,"error");}
+    notice("If the account exists, a recovery email has been sent.","success");
+  }catch(err){notice(err.message,"error");}
   finally{$("recoveryButton").disabled=false;}
 });
 
-$("newPasswordForm").addEventListener("submit",async event=>{
-  event.preventDefault();
+$("newPasswordForm").addEventListener("submit",async e=>{
+  e.preventDefault();
   const password=$("newPassword").value;
-  if(password.length<8)return notice("Password must contain at least 8 characters.","error");
+  if(password.length<8)return notice("Password must be at least 8 characters.","error");
   if(password!==$("confirmNewPassword").value)return notice("Passwords do not match.","error");
 
   $("saveNewPassword").disabled=true;
@@ -504,23 +422,21 @@ $("newPasswordForm").addEventListener("submit",async event=>{
     const {error}=await sb.auth.updateUser({password});
     if(error)throw error;
     await sb.auth.signOut();
-    $("newPassword").value="";
-    $("confirmNewPassword").value="";
+    history.replaceState(null,document.title,location.pathname);
     showLogin();
-    history.replaceState(null,document.title,window.location.pathname);
-    notice("Password updated. Sign in using your new password.","success");
-  }catch(error){notice(error.message,"error");}
+    notice("Password updated. Sign in again.","success");
+  }catch(err){notice(err.message,"error");}
   finally{$("saveNewPassword").disabled=false;}
 });
 
 $("togglePassword").addEventListener("click",()=>{
-  const field=$("password");
-  field.type=field.type==="password"?"text":"password";
-  $("togglePassword").textContent=field.type==="password"?"👁":"🙈";
+  const f=$("password");
+  f.type=f.type==="password"?"text":"password";
+  $("togglePassword").textContent=f.type==="password"?"Show":"Hide";
 });
 
-$("loginForm").addEventListener("submit",async event=>{
-  event.preventDefault();
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
   $("loginButton").disabled=true;
   notice("Signing in…");
   try{
@@ -531,91 +447,83 @@ $("loginForm").addEventListener("submit",async event=>{
     if(error)throw error;
     $("password").value="";
     await showDashboard();
-  }catch(error){notice(error.message,"error");}
+  }catch(err){notice(err.message,"error");}
   finally{$("loginButton").disabled=false;}
 });
 
 async function showDashboard(){
   try{
     const {data,error}=await sb.auth.getUser();
-    if(error||!data.user)throw new Error("Please sign in with your administrator account.");
-    currentAdmin=data.user;
+    if(error||!data.user)throw new Error("Please sign in.");
+
     $("adminEmail").textContent=data.user.email||"";
-    await verifyAdmin();
     $("loginPanel").classList.add("hidden");
     $("recoveryPanel").classList.add("hidden");
     $("newPasswordPanel").classList.add("hidden");
     $("logout").classList.remove("hidden");
+
     await refresh();
-    await loadMessageApplicants();
-  }catch(error){
+  }catch(err){
     showLogin();
-    notice(error.message,"error");
+    notice(err.message,"error");
   }
 }
 
 function fillSelect(id,values,label){
   const el=$(id),old=el.value;
-  const unique=[...new Set(values.filter(v=>v!==null&&v!==undefined&&String(v).trim()).map(String))].sort();
+  const unique=[...new Set(values.filter(Boolean).map(String))].sort();
   el.innerHTML=`<option value="">${esc(label)}</option>`+
     unique.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");
   if(unique.includes(old))el.value=old;
 }
 
 function populateFilters(){
-  fillSelect("statusFilter",apps.map(a=>a.status),"All application statuses");
+  fillSelect("statusFilter",apps.map(a=>a.status),"All statuses");
+  fillSelect("destinationFilter",apps.map(a=>a.destination_country_name||a.destination_country),"All destinations");
 
-  const destinationNames=[
-    ...countries.map(c=>c.country_name),
-    ...apps.map(a=>a.destination_country_name||a.destination_country)
-  ];
-
-  const visaNames=[
-    ...visaTypes.map(v=>v.visa_name),
-    ...apps.map(a=>visa(a).visa_name||a.visa_type)
-  ];
-
-  fillSelect("destinationFilter",destinationNames,"All destinations");
-  fillSelect("visaFilter",visaNames,"All visa types");
+  $("messageApplication").innerHTML=
+    '<option value="">Select an application</option>'+
+    apps.map(a=>{
+      const p=applicant(a);
+      const name=[p.first_name,p.last_name].filter(Boolean).join(" ")||"Applicant";
+      return `<option value="${esc(a.id)}">${esc(a.reference_number||a.id)} — ${esc(name)}</option>`;
+    }).join("");
 }
 
 function renderApplications(){
   const q=$("search").value.trim().toLowerCase();
   const status=$("statusFilter").value;
-  const service=$("serviceFilter").value;
+  const fee=$("serviceFilter").value;
   const destination=$("destinationFilter").value;
-  const visaName=$("visaFilter").value;
 
   const rows=apps.filter(a=>{
     const p=applicant(a),v=visa(a);
     const text=[
-      a.reference_number,p.first_name,p.last_name,p.email,p.phone,
-      p.passport_number,a.applying_from,a.destination_country_name,
-      a.destination_country,v.visa_name
+      a.reference_number,p.first_name,p.last_name,p.email,
+      p.phone,p.passport_number,a.applying_from,
+      a.destination_country_name,a.destination_country,v.visa_name
     ].join(" ").toLowerCase();
 
     return (!q||text.includes(q))&&
       (!status||a.status===status)&&
-      (!service||(service==="paid"?servicePaid(a):!servicePaid(a)))&&
-      (!destination||(a.destination_country_name||a.destination_country)===destination)&&
-      (!visaName||(v.visa_name||a.visa_type)===visaName);
+      (!fee||(fee==="paid"?servicePaid(a):!servicePaid(a)))&&
+      (!destination||(a.destination_country_name||a.destination_country)===destination);
   });
 
   $("appRows").innerHTML=rows.map(a=>{
     const p=applicant(a),v=visa(a);
     const name=[p.first_name,p.last_name].filter(Boolean).join(" ")||"Applicant";
-    const governmentFee=a.official_visa_fee;
     const options=[...new Set([...STATUS_OPTIONS,a.status].filter(Boolean))];
 
     return `<tr>
       <td>${esc(a.reference_number||a.id)}</td>
-      <td>${esc(name)}<br><span class="muted">${esc(p.email||"")}</span><br><span class="fee-note">${applicantCount(a)} applicant(s)</span></td>
-      <td>${esc(a.applying_from||"Not specified")}</td>
-      <td>${esc(a.destination_country_name||a.destination_country||"—")}<br>${esc(v.visa_name||a.visa_type||"—")}</td>
-      <td>${money(serviceFee(a))}<br><span class="fee-note">Status: ${esc(serviceStatus(a))}</span></td>
-      <td>${governmentFee===null||governmentFee===undefined?"Not confirmed":money(governmentFee)}<br><span class="fee-note">Status: ${esc(visaFeeStatus(a))}</span></td>
+      <td>${esc(name)}<br><span class="muted">${esc(p.email||"")}</span><br>${applicantCount(a)} applicant(s)</td>
+      <td>${esc(a.applying_from||"—")}</td>
+      <td>${esc(a.destination_country_name||a.destination_country||"—")}<br>${esc(v.visa_name||"—")}</td>
+      <td>${money(serviceFee(a))}<br><small>${esc(serviceStatus(a))}</small></td>
+      <td>${a.official_visa_fee==null?"Not confirmed":money(a.official_visa_fee)}<br><small>${esc(visaStatus(a))}</small></td>
       <td>${esc(a.status||"Pending")}</td>
-      <td>Service: ${esc(serviceStatus(a))}<br>Visa: ${esc(visaFeeStatus(a))}</td>
+      <td>Service: ${esc(serviceStatus(a))}<br>Visa: ${esc(visaStatus(a))}</td>
       <td><div class="actions">
         <button type="button" data-details="${esc(a.id)}">Details</button>
         <select data-status="${esc(a.id)}" aria-label="Application status">
@@ -623,64 +531,88 @@ function renderApplications(){
         </select>
         <button type="button" data-update="${esc(a.id)}">Save status</button>
         <button type="button" class="secondary" data-docs="${esc(a.id)}">Documents</button>
-        <button type="button" data-service-payment="${esc(a.id)}" ${servicePaid(a)?"disabled":""}>Confirm service fee</button>
-        <button type="button" class="secondary" data-visa-payment="${esc(a.id)}" ${visaFeeStatus(a)==="paid"?"disabled":""}>Confirm government fee</button>
+        <button type="button" data-service="${esc(a.id)}" ${servicePaid(a)?"disabled":""}>Confirm service fee</button>
+        <button type="button" class="secondary" data-visa="${esc(a.id)}" ${visaStatus(a)==="paid"?"disabled":""}>Confirm government fee</button>
         <button type="button" class="secondary" data-message="${esc(a.id)}">Message</button>
       </div></td>
     </tr>`;
-  }).join("")||'<tr><td colspan="9">No applications match these filters.</td></tr>';
+  }).join("")||'<tr><td colspan="9">No applications match your search.</td></tr>';
 }
 
-function renderPayments(){
+function renderOther(){
   $("paymentRows").innerHTML=payments.map(p=>`
     <tr>
       <td>${esc(date(p.payment_date))}</td>
       <td>${esc(p.application_id)}</td>
-      <td>${esc(p.payment_type||"Not specified")}</td>
+      <td>${esc(p.payment_type||"—")}</td>
       <td>${money(p.amount)}</td>
       <td>${esc(p.payment_status||"Pending")}</td>
-      <td>${esc(p.id)}</td>
+      <td>${esc(p.prc_code||"—")}</td>
     </tr>
-  `).join("")||'<tr><td colspan="6">No payment records found.</td></tr>';
-}
+  `).join("")||'<tr><td colspan="6">No payment records.</td></tr>';
 
-function renderOther(){
   $("enquiryRows").innerHTML=enquiries.map(e=>`
-    <tr><td>${esc(date(e.created_at))}</td><td>${esc(e.full_name)}</td><td>${esc(e.email)}</td><td>${esc(e.destination)}</td><td>${esc(e.message)}</td><td>${esc(e.status)}</td></tr>
+    <tr>
+      <td>${esc(date(e.created_at))}</td>
+      <td>${esc(e.full_name||e.name)}</td>
+      <td>${esc(e.email)}</td>
+      <td>${esc(e.destination)}</td>
+      <td>${esc(e.message)}</td>
+      <td>${esc(e.status)}</td>
+    </tr>
   `).join("")||'<tr><td colspan="6">No enquiries.</td></tr>';
 
   $("notificationRows").innerHTML=notifications.map(n=>`
-    <tr><td>${esc(date(n.created_at||n.scheduled_for))}</td><td>${esc(n.recipient_email)}</td><td>${esc(n.email_type||n.event_type||"")}</td><td>${esc(n.status)}</td><td>${esc(n.event_key||n.event_type||"")}</td></tr>
+    <tr>
+      <td>${esc(date(n.created_at||n.scheduled_for))}</td>
+      <td>${esc(n.recipient_email)}</td>
+      <td>${esc(n.event_type||"")}</td>
+      <td>${esc(n.status)}</td>
+      <td>${esc(n.event_key||n.event_type||"")}</td>
+    </tr>
   `).join("")||'<tr><td colspan="5">No email notifications.</td></tr>';
 
   $("processingRows").innerHTML=visaTypes.map(v=>`
     <tr>
-      <td>${esc(v.country_name||"Not specified")}</td>
-      <td>${esc(v.visa_name||"Not specified")}</td>
-      <td>${v.processing_days===null||v.processing_days===undefined?"Not configured":esc(v.processing_days)+" days"}</td>
-      <td>${v.visa_fee_min===null||v.visa_fee_min===undefined?"Not available":money(v.visa_fee_min)}</td>
-      <td>${v.visa_fee_max===null||v.visa_fee_max===undefined?"Not available":money(v.visa_fee_max)}</td>
+      <td>${esc(v.country_name||"—")}</td>
+      <td>${esc(v.visa_name||"—")}</td>
+      <td>${v.processing_days==null?"Not configured":esc(v.processing_days)+" days"}</td>
+      <td>${v.official_fee_min==null?"Not available":money(v.official_fee_min)}</td>
+      <td>${v.official_fee_max==null?"Not available":money(v.official_fee_max)}</td>
     </tr>
-  `).join("")||'<tr><td colspan="5">No visa types are currently available.</td></tr>';
+  `).join("")||'<tr><td colspan="5">No visa types available.</td></tr>';
 }
 
 function render(){
   $("statApps").textContent=apps.length;
-  $("statServicePending").textContent=apps.filter(a=>!servicePaid(a)).length;
-  $("statServicePaid").textContent=apps.filter(servicePaid).length;
+  $("statPending").textContent=apps.filter(a=>!servicePaid(a)).length;
+  $("statPaid").textContent=apps.filter(servicePaid).length;
   $("statEnquiries").textContent=enquiries.length;
   populateFilters();
   renderApplications();
-  renderPayments();
   renderOther();
 }
 
-/* Refresh all dashboard records and the country/visa catalogue. */
+async function loadCatalog(){
+  const c=await api({action:"countries"});
+  countries=c.countries||[];
+  const results=await Promise.all(countries.filter(x=>x.id).map(country=>
+    api({action:"visa_types",country_id:country.id})
+  ));
+  visaTypes=[];
+  results.forEach((r,i)=>{
+    (r.visa_types||[]).forEach(v=>{
+      visaTypes.push({
+        ...v,
+        country_name:countries.filter(x=>x.id===v.country_id)[0]?.country_name||""
+      });
+    });
+  });
+}
 
 async function refresh(){
   $("refresh").disabled=true;
-  notice("Loading V20 dashboard data…");
-
+  notice("Loading V22.4 dashboard data…");
   try{
     const [a,p,e,n]=await Promise.all([
       api({action:"admin_applications"}),
@@ -694,20 +626,16 @@ async function refresh(){
     enquiries=e.enquiries||[];
     notifications=n.notifications||[];
 
-    await loadCatalogData();
-
+    await loadCatalog();
     render();
     $("dashboard").classList.remove("hidden");
-    notice("V20 dashboard data loaded successfully.","success");
-  }catch(error){
-    notice(error.message,"error");
-  }finally{
-    $("refresh").disabled=false;
-  }
+    notice("V22.4 dashboard loaded successfully.","success");
+  }catch(err){notice(err.message,"error");}
+  finally{$("refresh").disabled=false;}
 }
 
 function field(label,value){
-  const display=value===null||value===undefined||value===""?"Not provided":String(value);
+  const display=value==null||value===""?"Not provided":String(value);
   return `<div class="detail-field"><label>${esc(label)}</label><strong>${esc(display)}</strong></div>`;
 }
 
@@ -715,27 +643,28 @@ function showDetails(id){
   const a=apps.find(x=>String(x.id)===String(id));
   if(!a)throw new Error("Application not found.");
   const p=applicant(a),v=visa(a);
+
   $("detailTitle").textContent=[p.first_name,p.last_name].filter(Boolean).join(" ")||"Applicant details";
   $("detailReference").textContent="Reference: "+(a.reference_number||a.id);
+
   $("detailContent").innerHTML=`
-    <section class="detail-section">
+    <section>
       <h3>Application and payment information</h3>
       <div class="detail-grid">
         ${field("Reference",a.reference_number)}
-        ${field("Application status",a.status)}
+        ${field("Status",a.status)}
         ${field("Applying from",a.applying_from)}
         ${field("Destination",a.destination_country_name||a.destination_country)}
-        ${field("Visa type",v.visa_name||a.visa_type)}
+        ${field("Visa type",v.visa_name)}
         ${field("Application date",a.application_date||a.created_at)}
-        ${field("Number of applicants",applicantCount(a))}
         ${field("Consultancy service fee",money(serviceFee(a)))}
         ${field("Service fee payment status",serviceStatus(a))}
-        ${field("Government visa fee paid/confirmed",a.official_visa_fee===null||a.official_visa_fee===undefined?"Not confirmed":money(a.official_visa_fee))}
-        ${field("Government visa fee payment status",visaFeeStatus(a))}
-        ${field("Visa processing estimate",v.processing_days===null||v.processing_days===undefined?"Not configured":v.processing_days+" days")}
+        ${field("Government visa fee",a.official_visa_fee==null?"Not confirmed":money(a.official_visa_fee))}
+        ${field("Government visa fee payment status",visaStatus(a))}
+        ${field("Processing estimate",v.processing_days==null?"Not configured":v.processing_days+" days")}
       </div>
     </section>
-    <section class="detail-section">
+    <section>
       <h3>Applicant information</h3>
       <div class="detail-grid">
         ${field("First name",p.first_name)}
@@ -750,47 +679,35 @@ function showDetails(id){
         ${field("Refugee card number",p.refugee_card_number)}
       </div>
     </section>
-    <section class="detail-section">
+    <section>
       <h3>Uploaded documents</h3>
       <div id="applicantDocuments">Loading documents…</div>
     </section>`;
+
   $("detailOverlay").classList.add("open");
   loadDocuments(id);
 }
 
 async function loadDocuments(id){
-  const container=$("applicantDocuments");
+  const box=$("applicantDocuments");
   try{
     const result=await api({action:"admin_documents",application_id:id});
     const docs=result.documents||[];
-    container.innerHTML=docs.map(d=>`
+    box.innerHTML=docs.map(d=>`
       <div class="document-item">
-        <div><strong>${esc(d.original_file_name||"Document")}</strong>
-        <div class="fee-note">${esc(d.document_type||"")} · ${esc(d.content_type||"")}</div></div>
-        <div class="actions">
-          <button type="button" data-document="${esc(d.id)}" data-document-action="view">View</button>
-          <button type="button" class="secondary" data-document="${esc(d.id)}" data-document-action="download">Download</button>
-        </div>
+        <strong>${esc(d.original_file_name||d.file_name||"Document")}</strong>
+        <p class="fee-note">${esc(d.document_type||"")} · ${esc(d.content_type||d.mime_type||"")}</p>
+        <button type="button" data-document="${esc(d.id)}">View / Download</button>
       </div>
     `).join("")||'<p class="muted">No documents uploaded.</p>';
-  }catch(error){container.textContent=error.message;}
+  }catch(err){box.textContent=err.message;}
 }
 
-async function openDocument(id,action){
+async function openDocument(id){
   const result=await api({action:"download_document",document_id:id});
-  if(!result.signed_url)throw new Error("Secure document link was not returned.");
-  const a=document.createElement("a");
-  a.href=result.signed_url;
-  a.target="_blank";
-  a.rel="noopener noreferrer";
-  if(action==="download")a.download=result.file_name||"applicant-document";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  if(!result.download_url)throw new Error("Secure document link was not returned.");
+  window.open(result.download_url,"_blank","noopener");
 }
-
-/* Payment approval is performed by the secure V20 backend.
-   The PRC is generated only after the database approval RPC succeeds. */
 
 async function confirmPayment(applicationId,paymentType){
   const a=apps.find(x=>String(x.id)===String(applicationId));
@@ -799,76 +716,82 @@ async function confirmPayment(applicationId,paymentType){
   let amount;
 
   if(paymentType==="service_fee"){
-    if(servicePaid(a))throw new Error("The consultancy service fee is already marked as paid.");
-    amount=SERVICE_FEE_PER_APPLICANT*applicantCount(a);
-    if(!confirm("Confirm receipt of the consultancy service fee of "+money(amount)+"?"))return;
-  }else if(paymentType==="visa_fee"){
-    if(visaFeeStatus(a)==="paid")throw new Error("The government visa fee is already marked as paid.");
-    const answer=prompt("Enter the actual government visa fee received in USD. Do not include the consultancy service fee.");
+    if(servicePaid(a))throw new Error("Service fee is already paid.");
+    amount=serviceFee(a);
+    if(!confirm("Confirm receipt of consultancy service fee "+money(amount)+"?"))return;
+  }else{
+    if(visaStatus(a)==="paid")throw new Error("Government visa fee is already paid.");
+    const answer=prompt("Enter the actual government visa fee received in USD. Do not include the service fee.");
     if(answer===null)return;
     amount=Number(answer);
-    if(!Number.isFinite(amount)||amount<=0)throw new Error("Enter a valid government visa fee amount.");
-    if(!confirm("Confirm receipt of government visa fee "+money(amount)+"?"))return;
-  }else{
-    throw new Error("Invalid payment type.");
+    if(!Number.isFinite(amount)||amount<=0)throw new Error("Enter a valid amount.");
+    if(!confirm("Confirm government visa fee "+money(amount)+"?"))return;
   }
 
   const result=await api({
     action:"admin_confirm_payment",
     application_id:applicationId,
     payment_type:paymentType,
-    amount:amount
+    amount
   });
 
   if(paymentType==="service_fee"&&result.prc_code){
     notice("Payment approved. PRC: "+result.prc_code,"success");
   }else{
-    notice(paymentType==="service_fee"?"Consultancy service fee payment approved.":"Government visa fee payment approved.","success");
+    notice("Payment approval completed.","success");
   }
-
   await refresh();
 }
 
-$("appRows").addEventListener("click",async event=>{
-  const b=event.target.closest("button");
+$("appRows").addEventListener("click",async e=>{
+  const b=e.target.closest("button");
   if(!b)return;
   try{
     if(b.dataset.details)showDetails(b.dataset.details);
-    else if(b.dataset.servicePayment)await confirmPayment(b.dataset.servicePayment,"service_fee");
-    else if(b.dataset.visaPayment)await confirmPayment(b.dataset.visaPayment,"visa_fee");
+
+    else if(b.dataset.service)await confirmPayment(b.dataset.service,"service_fee");
+
+    else if(b.dataset.visa)await confirmPayment(b.dataset.visa,"visa_fee");
+
     else if(b.dataset.update){
       const id=b.dataset.update;
       const select=document.querySelector(`[data-status="${CSS.escape(id)}"]`);
       if(!select)throw new Error("Status selector not found.");
-      await api({action:"admin_update_status",application_id:id,status:select.value});
+      await api({
+        action:"admin_update_status",
+        application_id:id,
+        status:select.value
+      });
       notice("Application status updated.","success");
       await refresh();
-    }else if(b.dataset.docs){
+    }
+
+    else if(b.dataset.docs){
       const result=await api({action:"admin_documents",application_id:b.dataset.docs});
       const docs=result.documents||[];
       if(!docs.length)return alert("No documents uploaded.");
-      const answer=prompt("Enter document number:\n"+docs.map((d,i)=>(i+1)+". "+(d.original_file_name||d.document_type||"Document")).join("\n"));
+      const answer=prompt("Enter document number:\n"+
+        docs.map((d,i)=>(i+1)+". "+(d.original_file_name||d.file_name||"Document")).join("\n")
+      );
       if(answer===null)return;
       const doc=docs[Number(answer)-1];
       if(!doc)throw new Error("Invalid document number.");
-      await openDocument(doc.id,"download");
-    }else if(b.dataset.message){
-      const a=apps.find(x=>String(x.id)===String(b.dataset.message));
-      const p=applicant(a||{});
-      if(!p.user_id)throw new Error("Applicant has no linked user account.");
-      await loadMessageApplicants();
-      $("messageApplicant").value=p.user_id;
+      await openDocument(doc.id);
+    }
+
+    else if(b.dataset.message){
+      $("messageApplication").value=b.dataset.message;
       setTab("messages");
     }
-  }catch(error){notice(error.message,"error");}
+  }catch(err){notice(err.message,"error");}
 });
 
-$("detailContent").addEventListener("click",async event=>{
-  const b=event.target.closest("button[data-document]");
+$("detailContent").addEventListener("click",async e=>{
+  const b=e.target.closest("button[data-document]");
   if(!b)return;
   b.disabled=true;
-  try{await openDocument(b.dataset.document,b.dataset.documentAction);}
-  catch(error){notice(error.message,"error");}
+  try{await openDocument(b.dataset.document);}
+  catch(err){notice(err.message,"error");}
   finally{b.disabled=false;}
 });
 
@@ -878,215 +801,102 @@ $("detailOverlay").addEventListener("click",e=>{
 });
 
 function setTab(name){
-  document.querySelectorAll(".tab").forEach(el=>el.classList.toggle("hidden",el.id!==name));
-  document.querySelectorAll("nav button").forEach(el=>el.classList.toggle("active",el.dataset.tab===name));
-  if(name==="messages")loadMessageApplicants().catch(e=>notice(e.message,"error"));
+  document.querySelectorAll(".tab").forEach(el=>
+    el.classList.toggle("hidden",el.id!==name)
+  );
+  document.querySelectorAll("nav button").forEach(el=>
+    el.classList.toggle("active",el.dataset.tab===name)
+  );
 }
 
-document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.tab)));
+document.querySelectorAll("nav button").forEach(b=>
+  b.addEventListener("click",()=>setTab(b.dataset.tab))
+);
+
 $("refresh").addEventListener("click",refresh);
 $("search").addEventListener("input",renderApplications);
-["statusFilter","serviceFilter","destinationFilter","visaFilter"].forEach(id=>$(id).addEventListener("change",renderApplications));
+
+["statusFilter","serviceFilter","destinationFilter"].forEach(id=>
+  $(id).addEventListener("change",renderApplications)
+);
 
 $("clearFilters").addEventListener("click",()=>{
   $("search").value="";
-  ["statusFilter","serviceFilter","destinationFilter","visaFilter"].forEach(id=>$(id).value="");
+  ["statusFilter","serviceFilter","destinationFilter"].forEach(id=>$(id).value="");
   renderApplications();
 });
 
-/* Applicant messaging */
+/* All applicant messaging uses the authenticated V22.4 backend. */
 
-async function loadMessageApplicants(){
-  await verifyAdmin();
-  const {data,error}=await sb.from("applicants")
-    .select("id,user_id,first_name,last_name,email")
-    .not("user_id","is",null);
-  if(error)throw new Error("Could not load applicants: "+error.message);
+async function sendApplicantMessage(action,message){
+  const applicationId=$("messageApplication").value;
+  if(!applicationId)throw new Error("Select an application first.");
+  if(!message.trim())throw new Error("Enter a message.");
+  if(message.length>5000)throw new Error("Message must not exceed 5,000 characters.");
 
-  const seen=new Set();
-  messageApplicants=(data||[]).filter(p=>{
-    if(!p.user_id||seen.has(p.user_id))return false;
-    seen.add(p.user_id);
-    return true;
+  const result=await api({
+    action,
+    application_id:applicationId,
+    message:message.trim()
   });
 
-  $("messageApplicant").innerHTML='<option value="">Select an applicant</option>'+
-    messageApplicants.map(p=>{
-      const name=[p.first_name,p.last_name].filter(Boolean).join(" ")||"Applicant";
-      return `<option value="${esc(p.user_id)}">${esc(name)} — ${esc(p.email||"")}</option>`;
-    }).join("");
-}
-
-/* Every applicant_messages insert supplies all required database fields. */
-
-async function sendMessage(userId,message,prefix=""){
-  if(!userId)throw new Error("Select an applicant.");
-  const cleanMessage=String(message||"").trim();
-  if(!cleanMessage)throw new Error("Enter a message.");
-  if(cleanMessage.length>5000)throw new Error("Message must be 5,000 characters or fewer.");
-
-  await verifyAdmin();
-
-  const finalMessage=prefix?prefix+"\n\n"+cleanMessage:cleanMessage;
-
-  const {error}=await sb.from("applicant_messages").insert({
-    id:crypto.randomUUID(),
-    recipient_user_id:userId,
-    sender_user_id:currentAdmin.id,
-    sender_name:"Administrator",
-    message:finalMessage,
-    is_read:false,
-    created_at:new Date().toISOString()
-  });
-
-  if(error)throw new Error("Could not send message: "+error.message);
+  return result;
 }
 
 $("sendPrivate").addEventListener("click",async()=>{
-  const button=$("sendPrivate");
-  button.disabled=true;
+  const b=$("sendPrivate");
+  b.disabled=true;
   try{
-    await sendMessage($("messageApplicant").value,$("privateMessage").value);
+    const applicationId=$("messageApplication").value;
+    const a=apps.find(x=>String(x.id)===String(applicationId));
+    const p=applicant(a||{});
+    const recipient=p.user_id||a?.user_id;
+
+    if(!recipient)throw new Error("This application has no linked applicant account.");
+
+    const message=$("privateMessage").value.trim();
+    if(!message)throw new Error("Enter a message.");
+
+    await api({
+      action:"admin_send_applicant_message",
+      recipient_user_id:recipient,
+      message
+    });
+
     $("privateMessage").value="";
-    notice("Private message sent.","success");
-  }catch(e){notice(e.message,"error");}
-  finally{button.disabled=false;}
+    notice("Private message sent successfully.","success");
+  }catch(err){notice(err.message,"error");}
+  finally{b.disabled=false;}
 });
 
 $("sendMissingDocument").addEventListener("click",async()=>{
-  const button=$("sendMissingDocument");
-  button.disabled=true;
+  const b=$("sendMissingDocument");
+  b.disabled=true;
   try{
-    await sendMessage(
-      $("messageApplicant").value,
-      $("missingDocumentMessage").value,
-      "MISSING DOCUMENT REQUEST"
-    );
+    await sendApplicantMessage("admin_request_documents",$("missingDocumentMessage").value);
     $("missingDocumentMessage").value="";
-    notice("Document request sent.","success");
-  }catch(e){notice(e.message,"error");}
-  finally{button.disabled=false;}
+    notice("Document request sent successfully.","success");
+  }catch(err){notice(err.message,"error");}
+  finally{b.disabled=false;}
 });
 
 $("sendPaymentInstructions").addEventListener("click",async()=>{
-  const button=$("sendPaymentInstructions");
-  button.disabled=true;
+  const b=$("sendPaymentInstructions");
+  b.disabled=true;
   try{
-    await sendMessage(
-      $("messageApplicant").value,
-      $("paymentInstructionsMessage").value,
-      "PAYMENT INSTRUCTIONS"
-    );
+    await sendApplicantMessage("admin_send_payment_instructions",$("paymentInstructionsMessage").value);
     $("paymentInstructionsMessage").value="";
-    notice("Payment instructions sent to the selected applicant.","success");
-  }catch(e){notice(e.message,"error");}
-  finally{button.disabled=false;}
+    notice("Payment instructions sent successfully.","success");
+  }catch(err){notice(err.message,"error");}
+  finally{b.disabled=false;}
 });
-
-$("sendBroadcast").addEventListener("click",async()=>{
-  const button=$("sendBroadcast");
-  button.disabled=true;
-  try{
-    const message=$("broadcastMessage").value.trim();
-    if(!message)throw new Error("Write an announcement first.");
-    if(message.length>5000)throw new Error("Message must be 5,000 characters or fewer.");
-
-    await loadMessageApplicants();
-    if(!messageApplicants.length)throw new Error("No applicant accounts found.");
-    if(!confirm("Send this announcement to "+messageApplicants.length+" applicants?"))return;
-
-    await verifyAdmin();
-    const createdAt=new Date().toISOString();
-
-    const rows=messageApplicants.map(p=>({
-      id:crypto.randomUUID(),
-      recipient_user_id:p.user_id,
-      sender_user_id:currentAdmin.id,
-      sender_name:"Administrator",
-      message,
-      is_read:false,
-      created_at:createdAt
-    }));
-
-    const {error}=await sb.from("applicant_messages").insert(rows);
-    if(error)throw new Error("Could not send announcement: "+error.message);
-
-    $("broadcastMessage").value="";
-    notice("Announcement sent to applicants.","success");
-  }catch(e){notice(e.message,"error");}
-  finally{button.disabled=false;}
-});
-
-async function loadReplies(){
-  const userId=$("messageApplicant").value;
-  if(!userId)throw new Error("Select an applicant first.");
-  await verifyAdmin();
-
-  const [m,r]=await Promise.all([
-    sb.from("applicant_messages").select("*").eq("recipient_user_id",userId).order("created_at"),
-    sb.from("applicant_message_replies").select("*").eq("applicant_user_id",userId).order("created_at")
-  ]);
-  if(m.error)throw m.error;
-  if(r.error)throw r.error;
-
-  const messages=(m.data||[]).map(x=>({...x,display_sender:x.sender_name||"Administrator"}));
-  const replies=(r.data||[]).map(x=>({...x,display_sender:x.sender_role==="admin"?"Administrator":"Applicant"}));
-  const all=[...messages,...replies].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
-
-  const unread=(r.data||[]).filter(x=>x.sender_role==="applicant"&&x.is_read!==true);
-  if(unread.length){
-    const {error}=await sb.from("applicant_message_replies").update({is_read:true}).in("id",unread.map(x=>x.id));
-    if(error)throw error;
-  }
-
-  $("replyThread").innerHTML=all.map(x=>`
-    <div class="message-item ${x.display_sender==="Administrator"?"admin":"applicant"}">
-      <strong>${esc(x.display_sender)}</strong>
-      <div>${esc(x.message)}</div>
-      <small>${esc(date(x.created_at))}</small>
-    </div>
-  `).join("")||'<p class="muted">No messages yet.</p>';
-}
-
-$("loadReplies").addEventListener("click",async()=>{
-  try{await loadReplies();}
-  catch(e){notice(e.message,"error");}
-});
-
-$("sendReply").addEventListener("click",async()=>{
-  try{
-    const userId=$("messageApplicant").value;
-    const message=$("adminReply").value.trim();
-    if(!userId||!message)throw new Error("Select an applicant and enter a response.");
-    if(message.length>5000)throw new Error("Message must be 5,000 characters or fewer.");
-
-    await verifyAdmin();
-    const {error}=await sb.from("applicant_message_replies").insert({
-      applicant_user_id:userId,
-      sender_user_id:currentAdmin.id,
-      sender_role:"admin",
-      message,
-      is_read:false
-    });
-    if(error)throw error;
-
-    $("adminReply").value="";
-    await loadReplies();
-    notice("Administrator response sent.","success");
-  }catch(e){notice(e.message,"error");}
-});
-
-/* Sign out */
 
 $("logout").addEventListener("click",async()=>{
   await sb.auth.signOut();
-  currentAdmin=null;
   $("adminEmail").textContent="";
   showLogin();
   notice("You have signed out.");
 });
-
-/* Initialization */
 
 async function init(){
   try{
@@ -1094,9 +904,9 @@ async function init(){
       throw new Error("Supabase configuration is missing. Check config.js.");
     }
 
-    getBackendUrl();
+    backendUrl();
 
-    $("publicWebsiteLink").href=window.SITE_URL||OFFICIAL_SITE;
+    $("publicWebsiteLink").href=window.SITE_URL||"https://globalvisaagencies.netlify.app/";
 
     sb=window.supabase.createClient(
       window.SUPABASE_URL,
@@ -1110,7 +920,7 @@ async function init(){
     const {data,error}=await sb.auth.getSession();
     if(error)throw error;
 
-    if(window.location.hash.includes("type=recovery")){
+    if(location.hash.includes("type=recovery")){
       showNewPassword();
       return;
     }
@@ -1122,14 +932,13 @@ async function init(){
     }
 
     await showDashboard();
-  }catch(error){
+  }catch(err){
     showLogin();
-    notice(error.message,"error");
+    notice(err.message,"error");
   }
 }
 
 init();
-
 })();
 </script>
 </body>
